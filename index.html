@@ -1,0 +1,1229 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 盛典年会 3D 星空抽奖大屏系统 · 旗舰离线版</title>
+  <style>
+    :root {
+      --bg-1: #2b060a;
+      --bg-2: #5c0c14;
+      --bg-3: #140204;
+      --accent: #f6c967;
+      --accent-2: #ffdf96;
+      --accent-glow: rgba(246, 201, 103, 0.55);
+      --card-bg: rgba(74, 12, 18, 0.72);
+      --card-border: rgba(246, 201, 103, 0.45);
+      --panel-bg: rgba(26, 6, 9, 0.92);
+      --text-main: #fff8ea;
+      --text-sub: #e9c9a2;
+      --btn-grad: linear-gradient(135deg, #f8d47c 0%, #d9972c 55%, #b56d16 100%);
+      --btn-text: #2a0c04;
+      --stop-grad: linear-gradient(135deg, #ff6b6b 0%, #c81d25 100%);
+      --stop-text: #ffffff;
+    }
+
+    body[data-theme="tech"] {
+      --bg-1: #040c1a;
+      --bg-2: #0a203e;
+      --bg-3: #02060d;
+      --accent: #4df0ff;
+      --accent-2: #a5f8ff;
+      --accent-glow: rgba(77, 240, 255, 0.55);
+      --card-bg: rgba(9, 28, 56, 0.74);
+      --card-border: rgba(77, 240, 255, 0.45);
+      --panel-bg: rgba(6, 16, 32, 0.94);
+      --text-main: #f0f9ff;
+      --text-sub: #9cc2dc;
+      --btn-grad: linear-gradient(135deg, #62f4ff 0%, #1d9bf0 60%, #0d6efd 100%);
+      --btn-text: #031326;
+      --stop-grad: linear-gradient(135deg, #ff5e7e 0%, #d92652 100%);
+      --stop-text: #ffffff;
+    }
+
+    body[data-theme="jade"] {
+      --bg-1: #041c18;
+      --bg-2: #0b3a30;
+      --bg-3: #020e0b;
+      --accent: #e8c77b;
+      --accent-2: #76f0c8;
+      --accent-glow: rgba(118, 240, 200, 0.48);
+      --card-bg: rgba(8, 46, 38, 0.74);
+      --card-border: rgba(232, 199, 123, 0.45);
+      --panel-bg: rgba(4, 24, 20, 0.94);
+      --text-main: #f5fbf8;
+      --text-sub: #a8d5c7;
+      --btn-grad: linear-gradient(135deg, #f1d48a 0%, #c89b3c 60%, #9b7220 100%);
+      --btn-text: #0c1f19;
+      --stop-grad: linear-gradient(135deg, #ff7070 0%, #c92a2a 100%);
+      --stop-text: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      background: radial-gradient(circle at 50% 42%, var(--bg-2) 0%, var(--bg-1) 52%, var(--bg-3) 100%);
+      user-select: none;
+    }
+
+    canvas#stage3d, canvas#fx-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+    }
+    canvas#stage3d { z-index: 1; }
+    canvas#fx-canvas { z-index: 15; pointer-events: none; }
+
+    /* Top Header */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 18px 28px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.56) 0%, rgba(0, 0, 0, 0) 100%);
+    }
+    .brand-box { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .brand-logo {
+      width: 48px; height: 48px; border-radius: 12px;
+      border: 1.5px solid var(--card-border);
+      background: var(--card-bg);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 18px; color: var(--accent);
+      overflow: hidden; flex-shrink: 0;
+      box-shadow: 0 0 24px var(--accent-glow);
+    }
+    .brand-logo img { width: 100%; height: 100%; object-fit: cover; }
+    .brand-title {
+      font-size: clamp(20px, 2.3vw, 32px); font-weight: 800; letter-spacing: 0.08em;
+      background: linear-gradient(180deg, #ffffff 10%, var(--accent-2) 55%, var(--accent) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 28px var(--accent-glow);
+      white-space: nowrap;
+    }
+    .brand-sub { font-size: 12.5px; color: var(--text-sub); letter-spacing: 0.14em; margin-top: 2px; }
+
+    .top-tools { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+    .pill-btn {
+      appearance: none; cursor: pointer;
+      background: var(--card-bg); color: var(--text-main);
+      border: 1px solid var(--card-border); border-radius: 999px;
+      padding: 7px 14px; font-size: 12.5px; font-weight: 600;
+      backdrop-filter: blur(10px); white-space: nowrap;
+      transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .pill-btn:hover { transform: translateY(-1px); box-shadow: 0 0 18px var(--accent-glow); }
+    .pill-btn.active { background: var(--accent); color: var(--btn-text); border-color: var(--accent); }
+
+    /* Left Prize Sidebar */
+    .prize-rail {
+      position: fixed; left: 24px; top: 50%; transform: translateY(-50%); z-index: 18;
+      width: 248px; max-height: 66vh; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px;
+      padding-right: 4px;
+    }
+    .prize-rail::-webkit-scrollbar { width: 4px; }
+    .prize-rail::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 4px; }
+    .prize-card {
+      background: var(--card-bg); border: 1px solid var(--card-border);
+      border-radius: 14px; padding: 12px 14px; cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: all 0.2s ease;
+    }
+    .prize-card:hover { transform: translateX(4px); border-color: var(--accent); }
+    .prize-card.active {
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 0 26px var(--accent-glow), inset 0 0 16px rgba(255, 255, 255, 0.08);
+      transform: translateX(6px);
+    }
+    .prize-card.done { opacity: 0.56; }
+    .prize-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .prize-name { font-size: 15px; font-weight: 800; color: var(--accent-2); }
+    .prize-quota {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35); border: 1px solid var(--card-border); color: var(--accent);
+      white-space: nowrap;
+    }
+    .prize-gift { font-size: 12.5px; color: var(--text-main); margin-top: 5px; opacity: 0.92; }
+    .prize-bar {
+      height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.14);
+      margin-top: 8px; overflow: hidden;
+    }
+    .prize-bar > div { height: 100%; background: var(--accent); transition: width 0.35s ease; }
+
+    /* Right Pool & Winners Summary */
+    .status-rail {
+      position: fixed; right: 24px; top: 50%; transform: translateY(-50%); z-index: 18;
+      width: 248px; max-height: 66vh;
+      background: var(--card-bg); border: 1px solid var(--card-border);
+      border-radius: 16px; padding: 14px;
+      backdrop-filter: blur(12px);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-cell {
+      background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px; padding: 8px 10px; text-align: center;
+    }
+    .stat-num { font-size: 20px; font-weight: 800; color: var(--accent); }
+    .stat-label { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+    .recent-title {
+      font-size: 12px; font-weight: 700; color: var(--accent-2); letter-spacing: 0.08em;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .recent-list {
+      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+      max-height: 36vh;
+    }
+    .recent-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      padding: 6px 9px; border-radius: 8px;
+      background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+    }
+    .recent-item .w-name { font-weight: 700; color: var(--text-main); }
+    .recent-item .w-dept { font-size: 11px; color: var(--text-sub); }
+    .recent-item .w-tag {
+      font-size: 10.5px; color: var(--accent); border: 1px solid var(--card-border);
+      padding: 1px 6px; border-radius: 999px; white-space: nowrap;
+    }
+
+    /* Bottom Action Dock */
+    .bottom-dock {
+      position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); z-index: 22;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .current-banner {
+      padding: 6px 18px; border-radius: 999px;
+      background: rgba(0, 0, 0, 0.52); border: 1px solid var(--card-border);
+      font-size: 13.5px; color: var(--accent-2); letter-spacing: 0.06em;
+      backdrop-filter: blur(8px);
+    }
+    .action-row { display: flex; align-items: center; gap: 12px; }
+    .main-draw-btn {
+      appearance: none; border: none; cursor: pointer;
+      min-width: 240px; padding: 15px 38px; border-radius: 999px;
+      background: var(--btn-grad); color: var(--btn-text);
+      font-size: 19px; font-weight: 900; letter-spacing: 0.14em;
+      box-shadow: 0 12px 36px var(--accent-glow), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.14s ease, box-shadow 0.2s ease;
+    }
+    .main-draw-btn:hover { transform: translateY(-2px) scale(1.02); }
+    .main-draw-btn:active { transform: scale(0.98); }
+    .main-draw-btn.rolling {
+      background: var(--stop-grad); color: var(--stop-text);
+      box-shadow: 0 12px 40px rgba(255, 70, 90, 0.58);
+      animation: btnPulse 0.7s infinite alternate;
+    }
+    @keyframes btnPulse { from { transform: scale(1); } to { transform: scale(1.04); } }
+
+    .hotkey-tip { font-size: 11.5px; color: var(--text-sub); opacity: 0.82; }
+
+    /* Winner Reveal Overlay */
+    .winner-overlay {
+      position: fixed; inset: 0; z-index: 35;
+      display: flex; align-items: center; justify-content: center; padding: 28px;
+      background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0.86) 100%);
+      backdrop-filter: blur(8px);
+      animation: fadeIn 0.28s ease;
+    }
+    .hidden { display: none !important; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .winner-modal {
+      width: 100%; max-width: 960px; max-height: 86vh; overflow-y: auto;
+      background: var(--panel-bg); border: 2px solid var(--accent);
+      border-radius: 24px; padding: 34px 36px; text-align: center;
+      box-shadow: 0 0 80px var(--accent-glow), 0 24px 60px rgba(0, 0, 0, 0.7);
+      animation: popIn 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes popIn { from { transform: scale(0.86); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    .winner-kicker { font-size: 13px; letter-spacing: 0.24em; color: var(--accent); font-weight: 700; }
+    .winner-heading {
+      font-size: clamp(26px, 3.2vw, 40px); font-weight: 900; margin: 8px 0 4px;
+      background: linear-gradient(180deg, #fff 0%, var(--accent-2) 60%, var(--accent) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .winner-gift-sub { font-size: 15px; color: var(--text-sub); margin-bottom: 24px; }
+
+    .winner-cards {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 16px;
+      margin-bottom: 26px;
+    }
+    .winner-card {
+      min-width: 190px; padding: 20px 24px; border-radius: 18px;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      position: relative;
+    }
+    .winner-card.big { min-width: 280px; padding: 28px 36px; }
+    .winner-card .wc-name { font-size: 32px; font-weight: 900; color: #ffffff; letter-spacing: 0.06em; }
+    .winner-card.big .wc-name { font-size: 46px; }
+    .winner-card .wc-meta { font-size: 13.5px; color: var(--accent-2); margin-top: 8px; }
+    .winner-card .wc-void {
+      margin-top: 10px; font-size: 11px; color: #ffb3b3;
+      background: rgba(255, 80, 80, 0.15); border: 1px solid rgba(255, 120, 120, 0.38);
+      border-radius: 999px; padding: 3px 10px; cursor: pointer;
+    }
+    .winner-card .wc-void:hover { background: rgba(255, 80, 80, 0.32); }
+
+    .winner-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+
+    /* Drawer / Settings Modal */
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 45;
+      background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(6px);
+      display: flex; justify-content: flex-end;
+    }
+    .drawer {
+      width: min(560px, 96vw); height: 100%; overflow-y: auto;
+      background: var(--panel-bg); border-left: 1px solid var(--card-border);
+      padding: 24px 26px; display: flex; flex-direction: column; gap: 18px;
+    }
+    .drawer-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); padding-bottom: 12px; }
+    .drawer-head h2 { font-size: 19px; color: var(--accent-2); }
+    .section-box {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .section-box h3 { font-size: 14px; color: var(--accent); letter-spacing: 0.04em; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label.field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--text-sub); }
+    input[type="text"], input[type="number"], textarea, select {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      background: rgba(0, 0, 0, 0.42); border: 1px solid var(--card-border);
+      color: var(--text-main); font-size: 13px; font-family: inherit;
+    }
+    textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .danger-btn { border-color: rgba(255, 100, 100, 0.55); color: #ffb3b3; }
+    .prize-edit-row {
+      display: grid; grid-template-columns: 1.1fr 1.3fr 0.65fr 0.65fr auto; gap: 6px; align-items: center;
+    }
+
+    /* Full Winners Board Modal */
+    .board-modal {
+      width: min(860px, 94vw); max-height: 84vh; overflow-y: auto;
+      background: var(--panel-bg); border: 1.5px solid var(--accent);
+      border-radius: 20px; padding: 26px 28px;
+    }
+    table.w-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+    table.w-table th, table.w-table td {
+      text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    table.w-table th { color: var(--accent); font-weight: 700; }
+
+    @media (max-width: 1024px) {
+      .prize-rail, .status-rail { display: none; }
+    }
+  </style>
+</head>
+<body data-theme="redgold">
+  <canvas id="stage3d"></canvas>
+  <canvas id="fx-canvas"></canvas>
+
+  <div style="position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:25;padding:5px 16px;border-radius:999px;background:rgba(0,0,0,0.68);border:1px solid rgba(246,201,103,0.55);color:#ffdf96;font-size:12px;backdrop-filter:blur(8px);white-space:nowrap;">✨ 免费在线试玩版 · 完整单文件离线版支持导入企业 Excel 名单、更换公司 Logo、断网使用与导出中奖表</div>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand-box">
+      <div id="brand-logo" class="brand-logo">2027</div>
+      <div>
+        <div id="brand-title" class="brand-title">2027 盛典年会 · 3D 星空抽奖大屏</div>
+        <div id="brand-sub" class="brand-sub">OFFLINE 3D GALAXY LOTTERY · 断网稳定 · 断电自动恢复</div>
+      </div>
+    </div>
+    <div class="top-tools">
+      <button class="pill-btn" id="btn-shape">形态：3D 星球</button>
+      <button class="pill-btn" id="btn-theme">主题：盛典红金</button>
+      <button class="pill-btn" id="btn-board">中奖榜单</button>
+      <button class="pill-btn" id="btn-sound">音效：开</button>
+      <button class="pill-btn" id="btn-fullscreen">全屏</button>
+      <button class="pill-btn active" id="btn-settings">⚙ 后台配置</button>
+    </div>
+  </header>
+
+  <!-- Left Prize Selector Rail -->
+  <aside id="prize-rail" class="prize-rail" aria-label="奖项列表"></aside>
+
+  <!-- Right Live Pool & Recent Winners Rail -->
+  <aside class="status-rail" aria-label="奖池与实时中奖记录">
+    <div class="stat-grid">
+      <div class="stat-cell">
+        <div id="stat-remaining" class="stat-num">120</div>
+        <div class="stat-label">待抽人数</div>
+      </div>
+      <div class="stat-cell">
+        <div id="stat-won" class="stat-num">0</div>
+        <div class="stat-label">已中奖人数</div>
+      </div>
+    </div>
+    <div class="recent-title">
+      <span>实时中奖记录</span>
+      <span id="save-indicator" style="font-size:10.5px; opacity:0.8;">● 本地实时保护</span>
+    </div>
+    <div id="recent-list" class="recent-list"></div>
+    <div class="btn-row">
+      <button id="btn-export-csv" class="pill-btn" style="flex:1;">导出中奖 Excel</button>
+    </div>
+  </aside>
+
+  <!-- Bottom Main Control Dock -->
+  <div class="bottom-dock">
+    <div id="current-banner" class="current-banner">当前抽取：特等奖 · 每次抽取 1 人（剩余 1 名额）</div>
+    <div class="action-row">
+      <button id="btn-draw" class="main-draw-btn">开始抽奖</button>
+    </div>
+    <div class="hotkey-tip">快捷键：空格键（Space）开始 / 停止 · 1/2/3 切换 3D 形态 · F11 全屏大屏</div>
+  </div>
+
+  <!-- Winner Reveal Overlay -->
+  <div id="winner-overlay" class="winner-overlay hidden">
+    <div class="winner-modal">
+      <div class="winner-kicker">CONGRATULATIONS · 恭喜中奖</div>
+      <div id="winner-heading" class="winner-heading">特等奖 · 荣耀诞生</div>
+      <div id="winner-gift-sub" class="winner-gift-sub">奖品：iPhone 18 Pro Max / 10,000 元现金大奖</div>
+      <div id="winner-cards" class="winner-cards"></div>
+      <div class="winner-actions">
+        <button id="btn-close-winner" class="main-draw-btn" style="min-width:200px; padding:12px 28px; font-size:16px;">确认收下，继续抽奖</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full Winners Board Overlay -->
+  <div id="board-overlay" class="winner-overlay hidden">
+    <div class="board-modal">
+      <div class="drawer-head">
+        <h2>🏆 全部中奖名单（自动持久化存储，刷新不丢失）</h2>
+        <div class="btn-row">
+          <button id="btn-board-export" class="pill-btn active">导出 CSV (Excel)</button>
+          <button id="btn-board-close" class="pill-btn">关闭</button>
+        </div>
+      </div>
+      <table class="w-table">
+        <thead>
+          <tr><th>序号</th><th>奖项</th><th>奖品</th><th>姓名</th><th>部门 / 编号</th><th>抽中时间</th><th>操作</th></tr>
+        </thead>
+        <tbody id="board-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Admin / Setup Drawer -->
+  <div id="settings-backdrop" class="drawer-backdrop hidden">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h2>⚙ 年会大屏后台配置（断网可用）</h2>
+        <button id="btn-close-settings" class="pill-btn">保存并关闭</button>
+      </div>
+
+      <div class="section-box">
+        <h3>1. 品牌与活动标题</h3>
+        <div class="field-row">
+          <label class="field">大屏主标题<input type="text" id="inp-title" /></label>
+          <label class="field">副标题<input type="text" id="inp-sub" /></label>
+        </div>
+        <div class="field-row">
+          <label class="field">上传公司 Logo（本地图片，不上传外网）<input type="file" id="inp-logo-file" accept="image/*" /></label>
+          <label class="field">Logo 简称（无图时显示）<input type="text" id="inp-logo-text" maxlength="6" /></label>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <h3>2. 参与抽奖名单（支持 CSV/TXT 导入或直接从 Excel 复制粘贴）</h3>
+        <div style="font-size:11.5px; color:var(--text-sub);">格式：每行一人，支持「姓名,部门,工号」或仅填姓名，系统自动去重。</div>
+        <div class="btn-row">
+          <input type="file" id="inp-csv-file" accept=".csv,.txt" style="max-width:240px;" />
+          <button id="btn-apply-roster" class="pill-btn active">应用下方名单</button>
+          <button id="btn-demo-roster" class="pill-btn">恢复 120 人演示名单</button>
+        </div>
+        <textarea id="inp-roster" placeholder="张三,研发部,E001&#10;李四,市场部,E002"></textarea>
+      </div>
+
+      <div class="section-box">
+        <h3>3. 奖项与单次抽取人数设置</h3>
+        <div id="prizes-editor" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <div class="btn-row">
+          <button id="btn-add-prize" class="pill-btn">+ 新增奖项</button>
+          <button id="btn-save-prizes" class="pill-btn active">保存奖项配置</button>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <h3>4. 现场应急与数据管理</h3>
+        <div style="font-size:12px; color:var(--text-sub);">
+          所有中奖记录均实时保存在浏览器本地存储（localStorage），意外关闭或重启浏览器会自动恢复。
+        </div>
+        <div class="btn-row">
+          <button id="btn-reset-winners" class="pill-btn danger-btn">仅清空中奖记录（保留名单与配置）</button>
+          <button id="btn-factory-reset" class="pill-btn danger-btn">恢复出厂默认演示状态</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "GALAXY_LOTTERY_2027_PRO_V1";
+
+      const THEMES = [
+        { id: "redgold", label: "盛典红金", bgGlow: "rgba(246, 201, 103, 0.22)", cardBg: "rgba(92, 14, 22, 0.88)", cardBorder: "#f6c967", text: "#fff7e5", sub: "#f3c782", confetti: ["#f6c967", "#ffdf96", "#ff5e5e", "#fff4d2", "#ff9e44"] },
+        { id: "tech",    label: "星际曜黑", bgGlow: "rgba(77, 240, 255, 0.22)",  cardBg: "rgba(8, 30, 62, 0.88)",  cardBorder: "#4df0ff", text: "#eef9ff", sub: "#7be5ff", confetti: ["#4df0ff", "#7b61ff", "#ffffff", "#38ef7d", "#ff6ec7"] },
+        { id: "jade",    label: "流光翡翠", bgGlow: "rgba(118, 240, 200, 0.2)",  cardBg: "rgba(8, 46, 38, 0.88)",  cardBorder: "#e8c77b", text: "#f4fbf7", sub: "#8ef2cf", confetti: ["#e8c77b", "#76f0c8", "#ffffff", "#f6d365", "#43cea2"] },
+      ];
+
+      const SHAPES = [
+        { id: "sphere", label: "3D 星球" },
+        { id: "helix",  label: "银河螺旋" },
+        { id: "grid",   label: "星云矩阵" },
+      ];
+
+      function generateDemoRoster() {
+        const surnames = ["陈","林","张","李","王","刘","杨","黄","周","吴","徐","孙","胡","朱","高","何","郭","马","罗","梁","宋","郑","谢","韩","唐","冯","于","董","萧","程"];
+        const given = ["明远","思琪","宇航","佳宁","子轩","欣怡","浩然","雨桐","致远","清婉","景行","若曦","嘉豪","星辰","文博","知夏","泽宇","语嫣","俊熙","书瑶","安然","承泽","沐言","可馨"];
+        const depts = ["产品研发部","AI 创新中心","市场增长部","设计体验部","商业化运营部","客户成功部","财务行政部","供应链管理部"];
+        const list = [];
+        for (let i = 0; i < 120; i++) {
+          const name = surnames[i % surnames.length] + given[(i * 7 + Math.floor(i / 5)) % given.length];
+          const dept = depts[i % depts.length];
+          const code = "2027" + String(i + 1).padStart(3, "0");
+          list.push({ id: "P" + (i + 1), name, dept, code });
+        }
+        return list;
+      }
+
+      const DEFAULT_STATE = {
+        title: "2027 盛典年会 · 3D 星空抽奖大屏",
+        subtitle: "OFFLINE 3D GALAXY LOTTERY · 断网稳定 · 断电自动恢复",
+        logoText: "2027",
+        logoDataUrl: "",
+        themeIndex: 0,
+        shapeIndex: 0,
+        soundOn: true,
+        activePrizeId: "PRIZE_1",
+        roster: generateDemoRoster(),
+        prizes: [
+          { id: "PRIZE_1", name: "特等奖", gift: "MacBook Pro / 10,000元现金大奖", total: 1, perDraw: 1 },
+          { id: "PRIZE_2", name: "一等奖", gift: "最新旗舰智能手机", total: 3, perDraw: 1 },
+          { id: "PRIZE_3", name: "二等奖", gift: "降噪旗舰耳机 / 平板电脑", total: 6, perDraw: 3 },
+          { id: "PRIZE_4", name: "三等奖", gift: "智能手表 / 品质家电礼盒", total: 15, perDraw: 5 },
+          { id: "PRIZE_5", name: "2027 幸运奖", gift: "定制迎新现金红包", total: 30, perDraw: 10 },
+        ],
+        winners: [], // { uid, personId, name, dept, code, prizeId, prizeName, gift, time, voided }
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          return { ...structuredClone(DEFAULT_STATE), ...parsed };
+        } catch {
+          return structuredClone(DEFAULT_STATE);
+        }
+      }
+
+      let state = loadState();
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      }
+
+      // ===== Original Web Audio Synthesizer (Zero External Files!) =====
+      class CeremonyAudio {
+        constructor() { this.ctx = null; this.rollTimer = null; this.step = 0; }
+        ensure() {
+          if (!state.soundOn) return null;
+          if (!this.ctx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) this.ctx = new Ctx();
+          }
+          if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+          return this.ctx;
+        }
+        startRoll() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          this.stopRoll();
+          this.step = 0;
+          const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+          this.rollTimer = setInterval(() => {
+            if (!state.soundOn) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = "triangle";
+            const freq = notes[this.step % notes.length] * (1 + (this.step % 3) * 0.01);
+            osc.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.09, now + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.09);
+            osc.connect(g); g.connect(ctx.destination);
+            osc.start(now); osc.stop(now + 0.1);
+            this.step++;
+          }, 85);
+        }
+        stopRoll() {
+          if (this.rollTimer) { clearInterval(this.rollTimer); this.rollTimer = null; }
+        }
+        playWinFanfare() {
+          this.stopRoll();
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          // Ceremonial triumphant chord fanfare (C5-E5-G5-C6 + warm bass boom)
+          const boom = ctx.createOscillator();
+          const bg = ctx.createGain();
+          boom.type = "sine";
+          boom.frequency.setValueAtTime(140, now);
+          boom.frequency.exponentialRampToValueAtTime(42, now + 0.55);
+          bg.gain.setValueAtTime(0.28, now);
+          bg.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+          boom.connect(bg); bg.connect(ctx.destination);
+          boom.start(now); boom.stop(now + 0.7);
+
+          const fanfare = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+          fanfare.forEach((f, idx) => {
+            const t = now + idx * 0.065;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = idx % 2 === 0 ? "triangle" : "sine";
+            osc.frequency.setValueAtTime(f, t);
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.linearRampToValueAtTime(0.14, t + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + 1.45);
+            osc.connect(g); g.connect(ctx.destination);
+            osc.start(t); osc.stop(t + 1.5);
+          });
+        }
+      }
+      const audio = new CeremonyAudio();
+
+      // ===== Confetti Particle FX =====
+      const fxCanvas = document.getElementById("fx-canvas");
+      const fxCtx = fxCanvas.getContext("2d");
+      let confetti = [];
+      function burstConfetti(count = 160) {
+        const theme = THEMES[state.themeIndex];
+        const w = fxCanvas.width, h = fxCanvas.height;
+        for (let i = 0; i < count; i++) {
+          const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+          const speed = 7 + Math.random() * 14;
+          confetti.push({
+            x: w * (0.25 + Math.random() * 0.5),
+            y: h * 0.58,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 3,
+            size: 5 + Math.random() * 7,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.28,
+            color: theme.confetti[i % theme.confetti.length],
+            alpha: 1,
+          });
+        }
+      }
+
+      // ===== 3D Canvas Sphere / Helix / Matrix Renderer (Zero External CDN!) =====
+      const canvas = document.getElementById("stage3d");
+      const ctx = canvas.getContext("2d");
+      let W = 1280, H = 720;
+      let rolling = false;
+      let rotY = 0, rotX = 0.14;
+      let speedY = 0.0045;
+      let nodes3d = [];
+      let stars = [];
+
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth; H = window.innerHeight;
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        fxCanvas.width = W * dpr; fxCanvas.height = H * dpr;
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (stars.length === 0) {
+          stars = Array.from({ length: 110 }, () => ({
+            x: Math.random() * W, y: Math.random() * H,
+            r: 0.6 + Math.random() * 1.8, p: Math.random() * 6.28
+          }));
+        }
+      }
+      window.addEventListener("resize", resizeCanvases);
+      resizeCanvases();
+
+      function build3DNodes() {
+        const pool = getEligiblePool();
+        const display = pool.length > 0 ? pool.slice(0, 88) : state.roster.slice(0, 88);
+        const n = Math.max(display.length, 1);
+        const R = Math.min(W, H) * 0.31;
+        const shape = SHAPES[state.shapeIndex].id;
+
+        nodes3d = display.map((person, i) => {
+          let x = 0, y = 0, z = 0;
+          if (shape === "sphere") {
+            // Golden Fibonacci Sphere
+            const phi = Math.acos(1 - (2 * (i + 0.5)) / n);
+            const theta = Math.PI * (1 + Math.sqrt(5)) * (i + 0.5);
+            x = R * Math.sin(phi) * Math.cos(theta);
+            y = R * Math.cos(phi);
+            z = R * Math.sin(phi) * Math.sin(theta);
+          } else if (shape === "helix") {
+            const t = i * 0.48;
+            const hr = R * 0.92;
+            x = Math.cos(t) * hr;
+            z = Math.sin(t) * hr;
+            y = ((i / n) - 0.5) * R * 1.75;
+          } else {
+            // 3D Matrix Cube Grid
+            const cols = 6, rows = 4;
+            const layer = Math.floor(i / (cols * rows));
+            const rem = i % (cols * rows);
+            const r = Math.floor(rem / cols);
+            const c = rem % cols;
+            x = (c - (cols - 1) / 2) * (R * 0.38);
+            y = (r - (rows - 1) / 2) * (R * 0.44);
+            z = (layer - 1.5) * (R * 0.48);
+          }
+          return { person, x, y, z };
+        });
+      }
+
+      let tNow = 0;
+      function animate() {
+        tNow += 0.016;
+        const targetSpeed = rolling ? 0.145 : 0.0048;
+        speedY += (targetSpeed - speedY) * 0.08;
+        rotY += speedY;
+        rotX = rolling ? 0.14 + Math.sin(tNow * 5.2) * 0.18 : 0.14 + Math.sin(tNow * 0.45) * 0.06;
+
+        const theme = THEMES[state.themeIndex];
+        ctx.clearRect(0, 0, W, H);
+
+        // Background ambient halo
+        const cx = W / 2, cy = H * 0.49;
+        const halo = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.min(W, H) * 0.54);
+        halo.addColorStop(0, theme.bgGlow);
+        halo.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, W, H);
+
+        // Drifting golden/cyan ambient starlight
+        for (const s of stars) {
+          const a = 0.2 + 0.55 * (0.5 + 0.5 * Math.sin(tNow * 1.8 + s.p));
+          ctx.fillStyle = `rgba(255, 245, 215, ${a.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Orbiting ceremonial ring
+        ctx.save();
+        ctx.strokeStyle = theme.cardBorder;
+        ctx.globalAlpha = rolling ? 0.36 : 0.15;
+        ctx.lineWidth = rolling ? 2 : 1.2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, Math.min(W, H) * 0.38, Math.min(W, H) * 0.13, Math.sin(tNow * 0.3) * 0.08, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // 3D Projection & Z-sort
+        const fov = 760;
+        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+        const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+
+        const projected = nodes3d.map((nd) => {
+          // Rotate Y
+          const x1 = nd.x * cosY - nd.z * sinY;
+          const z1 = nd.x * sinY + nd.z * cosY;
+          // Rotate X
+          const y2 = nd.y * cosX - z1 * sinX;
+          const z2 = nd.y * sinX + z1 * cosX;
+
+          const scale = fov / (fov + z2 + 340);
+          return {
+            person: nd.person,
+            sx: cx + x1 * scale,
+            sy: cy + y2 * scale,
+            scale,
+            z: z2,
+          };
+        });
+
+        projected.sort((a, b) => b.z - a.z);
+
+        for (const p of projected) {
+          const depthAlpha = Math.max(0.18, Math.min(1, (p.scale - 0.36) * 1.65));
+          const cardW = 104 * p.scale;
+          const cardH = 48 * p.scale;
+          const rx = p.sx - cardW / 2;
+          const ry = p.sy - cardH / 2;
+
+          ctx.save();
+          ctx.globalAlpha = depthAlpha;
+          ctx.fillStyle = theme.cardBg;
+          ctx.strokeStyle = theme.cardBorder;
+          ctx.lineWidth = Math.max(0.8, 1.5 * p.scale);
+
+          // Rounded card
+          const rad = 8 * p.scale;
+          ctx.beginPath();
+          ctx.moveTo(rx + rad, ry);
+          ctx.lineTo(rx + cardW - rad, ry);
+          ctx.quadraticCurveTo(rx + cardW, ry, rx + cardW, ry + rad);
+          ctx.lineTo(rx + cardW, ry + cardH - rad);
+          ctx.quadraticCurveTo(rx + cardW, ry + cardH, rx + cardW - rad, ry + cardH);
+          ctx.lineTo(rx + rad, ry + cardH);
+          ctx.quadraticCurveTo(rx, ry + cardH, rx, ry + cardH - rad);
+          ctx.lineTo(rx, ry + rad);
+          ctx.quadraticCurveTo(rx, ry, rx + rad, ry);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = theme.text;
+          ctx.font = `700 ${Math.max(10, Math.round(15 * p.scale))}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+          ctx.fillText(p.person.name, p.sx, p.sy - 6 * p.scale);
+
+          ctx.fillStyle = theme.sub;
+          ctx.font = `500 ${Math.max(8, Math.round(10 * p.scale))}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+          ctx.fillText(p.person.dept || p.person.code || "VIP", p.sx, p.sy + 11 * p.scale);
+          ctx.restore();
+        }
+
+        // Update confetti FX
+        fxCtx.clearRect(0, 0, W, H);
+        for (let i = confetti.length - 1; i >= 0; i--) {
+          const c = confetti[i];
+          c.x += c.vx;
+          c.y += c.vy;
+          c.vy += 0.24;
+          c.vx *= 0.992;
+          c.rot += c.vrot;
+          c.alpha -= 0.008;
+          if (c.alpha <= 0 || c.y > H + 30) {
+            confetti.splice(i, 1);
+            continue;
+          }
+          fxCtx.save();
+          fxCtx.translate(c.x, c.y);
+          fxCtx.rotate(c.rot);
+          fxCtx.globalAlpha = c.alpha;
+          fxCtx.fillStyle = c.color;
+          fxCtx.fillRect(-c.size / 2, -c.size / 3, c.size, c.size * 0.65);
+          fxCtx.restore();
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      // ===== Core Lottery Logic =====
+      function getActiveWinners() {
+        return state.winners.filter((w) => !w.voided);
+      }
+
+      function getEligiblePool() {
+        const excludedIds = new Set(state.winners.map((w) => w.personId)); // voided or active won won't be re-drawn
+        return state.roster.filter((p) => !excludedIds.has(p.id));
+      }
+
+      function getPrizeWonCount(prizeId) {
+        return getActiveWinners().filter((w) => w.prizeId === prizeId).length;
+      }
+
+      function getCurrentPrize() {
+        return state.prizes.find((p) => p.id === state.activePrizeId) || state.prizes[0];
+      }
+
+      // Cryptographically unbiased Fisher-Yates shuffle
+      function securePick(pool, count) {
+        const arr = [...pool];
+        const rand = new Uint32Array(arr.length);
+        crypto.getRandomValues(rand);
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = rand[i] % (i + 1);
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr.slice(0, count);
+      }
+
+      let lastRoundWinners = [];
+
+      function toggleDraw() {
+        const prize = getCurrentPrize();
+        if (!prize) return;
+        const remainingQuota = Math.max(0, prize.total - getPrizeWonCount(prize.id));
+        const pool = getEligiblePool();
+
+        if (!rolling) {
+          if (remainingQuota <= 0) {
+            alert(`「${prize.name}」名额已全部抽完！请在左侧切换下一个奖项，或在榜单中作废重抽。`);
+            return;
+          }
+          if (pool.length === 0) {
+            alert("待抽人员池已空！请先在后台导入更多名单或清空中奖记录。");
+            return;
+          }
+          rolling = true;
+          audio.startRoll();
+          const btn = document.getElementById("btn-draw");
+          btn.textContent = "停止揭晓！";
+          btn.classList.add("rolling");
+        } else {
+          rolling = false;
+          const btn = document.getElementById("btn-draw");
+          btn.textContent = "开始抽奖";
+          btn.classList.remove("rolling");
+
+          const pickCount = Math.min(prize.perDraw, remainingQuota, pool.length);
+          const picked = securePick(pool, pickCount);
+          const timeStr = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+          lastRoundWinners = picked.map((p) => ({
+            uid: "W_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            personId: p.id,
+            name: p.name,
+            dept: p.dept,
+            code: p.code,
+            prizeId: prize.id,
+            prizeName: prize.name,
+            gift: prize.gift,
+            time: timeStr,
+            voided: false,
+          }));
+          state.winners.unshift(...lastRoundWinners);
+          saveState();
+          audio.playWinFanfare();
+          burstConfetti(190);
+          renderAll();
+          showWinnerModal(prize, lastRoundWinners);
+        }
+      }
+
+      function showWinnerModal(prize, batch) {
+        document.getElementById("winner-heading").textContent = `${prize.name} · 荣耀诞生`;
+        document.getElementById("winner-gift-sub").textContent = `奖品：${prize.gift}`;
+        const wrap = document.getElementById("winner-cards");
+        const isBig = batch.length <= 2;
+        wrap.innerHTML = batch.map((w) => `
+          <div class="winner-card ${isBig ? "big" : ""}" data-uid="${w.uid}">
+            <div class="wc-name">${escapeHtml(w.name)}</div>
+            <div class="wc-meta">${escapeHtml([w.dept, w.code].filter(Boolean).join(" · ") || "幸运嘉宾")}</div>
+            <button class="wc-void" data-void="${w.uid}">不在现场？标记作废以补抽</button>
+          </div>
+        `).join("");
+        wrap.querySelectorAll("[data-void]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const uid = btn.getAttribute("data-void");
+            const rec = state.winners.find((x) => x.uid === uid);
+            if (rec && !rec.voided) {
+              rec.voided = true;
+              saveState();
+              btn.textContent = "已作废 · 名额已退回奖池";
+              btn.disabled = true;
+              btn.style.opacity = "0.55";
+              renderAll();
+            }
+          });
+        });
+        document.getElementById("winner-overlay").classList.remove("hidden");
+      }
+
+      function escapeHtml(s) {
+        return String(s || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+      }
+
+      function exportCSV() { alert("当前为免费在线试玩版～导出中奖 Excel 表格与导入企业名单功能在「完整单文件离线版」中已完全开放，欢迎拍下获取！"); return;
+        const active = getActiveWinners();
+        if (active.length === 0) { alert("暂无中奖记录可导出。"); return; }
+        const rows = [["序号","奖项","奖品","姓名","部门","工号/编号","中奖时间"]];
+        active.slice().reverse().forEach((w, i) => {
+          rows.push([i + 1, w.prizeName, w.gift, w.name, w.dept, w.code, w.time]);
+        });
+        const csv = "\uFEFF" + rows.map((r) => r.map((x) => `"${String(x || "").replace(/"/g, '""')}"`).join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `2027年会中奖名单_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function renderAll() {
+        // Theme
+        const theme = THEMES[state.themeIndex];
+        document.body.setAttribute("data-theme", theme.id);
+        document.getElementById("btn-theme").textContent = `主题：${theme.label}`;
+        document.getElementById("btn-shape").textContent = `形态：${SHAPES[state.shapeIndex].label}`;
+        document.getElementById("btn-sound").textContent = `音效：${state.soundOn ? "开" : "关"}`;
+
+        // Brand
+        document.getElementById("brand-title").textContent = state.title;
+        document.getElementById("brand-sub").textContent = state.subtitle;
+        const logoEl = document.getElementById("brand-logo");
+        logoEl.innerHTML = state.logoDataUrl
+          ? `<img src="${state.logoDataUrl}" alt="Logo" />`
+          : escapeHtml(state.logoText || "2027");
+
+        // Left Prize Rail
+        const rail = document.getElementById("prize-rail");
+        rail.innerHTML = state.prizes.map((p) => {
+          const won = getPrizeWonCount(p.id);
+          const pct = Math.min(100, Math.round((won / Math.max(1, p.total)) * 100));
+          const active = p.id === state.activePrizeId;
+          const done = won >= p.total;
+          return `<div class="prize-card ${active ? "active" : ""} ${done ? "done" : ""}" data-pid="${p.id}">
+            <div class="prize-head">
+              <span class="prize-name">${escapeHtml(p.name)}</span>
+              <span class="prize-quota">${won} / ${p.total}</span>
+            </div>
+            <div class="prize-gift">${escapeHtml(p.gift)}</div>
+            <div class="prize-bar"><div style="width:${pct}%"></div></div>
+          </div>`;
+        }).join("");
+        rail.querySelectorAll(".prize-card").forEach((el) => {
+          el.addEventListener("click", () => {
+            if (rolling) return;
+            state.activePrizeId = el.getAttribute("data-pid");
+            saveState();
+            renderAll();
+          });
+        });
+
+        // Current Banner & Stats
+        const cur = getCurrentPrize();
+        const curWon = cur ? getPrizeWonCount(cur.id) : 0;
+        const curLeft = cur ? Math.max(0, cur.total - curWon) : 0;
+        document.getElementById("current-banner").textContent = cur
+          ? `当前抽取：${cur.name}（${cur.gift}）· 单次 ${cur.perDraw} 人 · 剩余 ${curLeft} 名额`
+          : "请在后台配置奖项";
+
+        document.getElementById("stat-remaining").textContent = getEligiblePool().length;
+        document.getElementById("stat-won").textContent = getActiveWinners().length;
+
+        // Recent list
+        const recEl = document.getElementById("recent-list");
+        const activeList = getActiveWinners();
+        if (activeList.length === 0) {
+          recEl.innerHTML = `<div style="text-align:center; color:var(--text-sub); font-size:12px; padding:24px 8px; opacity:0.75;">按「开始抽奖」或空格键<br/>揭晓第一位幸运得主</div>`;
+        } else {
+          recEl.innerHTML = activeList.slice(0, 18).map((w) => `
+            <div class="recent-item">
+              <div><div class="w-name">${escapeHtml(w.name)}</div><div class="w-dept">${escapeHtml(w.dept || w.code)}</div></div>
+              <span class="w-tag">${escapeHtml(w.prizeName)}</span>
+            </div>
+          `).join("");
+        }
+
+        build3DNodes();
+      }
+
+      function renderBoardTable() {
+        const tb = document.getElementById("board-tbody");
+        const list = state.winners;
+        if (list.length === 0) {
+          tb.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:28px; color:var(--text-sub);">暂无中奖记录</td></tr>`;
+          return;
+        }
+        tb.innerHTML = list.map((w, idx) => `
+          <tr style="${w.voided ? "opacity:0.45; text-decoration:line-through;" : ""}">
+            <td>${list.length - idx}</td>
+            <td style="color:var(--accent); font-weight:700;">${escapeHtml(w.prizeName)}</td>
+            <td>${escapeHtml(w.gift)}</td>
+            <td style="font-weight:700;">${escapeHtml(w.name)}</td>
+            <td>${escapeHtml([w.dept, w.code].filter(Boolean).join(" · "))}</td>
+            <td>${escapeHtml(w.time)}</td>
+            <td>${w.voided ? "已作废" : `<button class="pill-btn danger-btn" style="padding:3px 9px; font-size:11px;" data-bvoid="${w.uid}">作废补抽</button>`}</td>
+          </tr>
+        `).join("");
+        tb.querySelectorAll("[data-bvoid]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rec = state.winners.find((x) => x.uid === btn.getAttribute("data-bvoid"));
+            if (rec) { rec.voided = true; saveState(); renderAll(); renderBoardTable(); }
+          });
+        });
+      }
+
+      function openSettings() {
+        document.getElementById("inp-title").value = state.title;
+        document.getElementById("inp-sub").value = state.subtitle;
+        document.getElementById("inp-logo-text").value = state.logoText;
+        document.getElementById("inp-roster").value = state.roster.map((p) => [p.name, p.dept, p.code].filter(Boolean).join(",")).join("\n");
+        renderPrizesEditor();
+        document.getElementById("settings-backdrop").classList.remove("hidden");
+      }
+
+      function renderPrizesEditor() {
+        const box = document.getElementById("prizes-editor");
+        box.innerHTML = state.prizes.map((p, idx) => `
+          <div class="prize-edit-row" data-pidx="${idx}">
+            <input type="text" class="pe-name" value="${escapeHtml(p.name)}" placeholder="奖项名" />
+            <input type="text" class="pe-gift" value="${escapeHtml(p.gift)}" placeholder="奖品" />
+            <input type="number" class="pe-total" value="${p.total}" min="1" max="500" title="总名额" />
+            <input type="number" class="pe-per" value="${p.perDraw}" min="1" max="50" title="每次抽几人" />
+            <button class="pill-btn danger-btn pe-del" style="padding:5px 9px;">✕</button>
+          </div>
+        `).join("");
+        box.querySelectorAll(".pe-del").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.closest(".prize-edit-row").getAttribute("data-pidx"));
+            if (state.prizes.length <= 1) return;
+            state.prizes.splice(idx, 1);
+            if (!state.prizes.some((p) => p.id === state.activePrizeId)) state.activePrizeId = state.prizes[0].id;
+            saveState(); renderPrizesEditor(); renderAll();
+          });
+        });
+      }
+
+      function parseRosterText(raw) {
+        const seen = new Set();
+        const out = [];
+        raw.split(/\r?\n/).forEach((line, idx) => {
+          const clean = line.trim();
+          if (!clean) return;
+          const parts = clean.split(/[,，\t]+/).map((s) => s.trim());
+          const name = parts[0];
+          if (!name || (idx === 0 && (name === "姓名" || name.toLowerCase() === "name"))) return;
+          const dept = parts[1] || "";
+          const code = parts[2] || "";
+          const key = `${name}|${dept}|${code}`;
+          if (seen.has(key)) return;
+          seen.add(key);
+          out.push({ id: "U" + (out.length + 1) + "_" + name, name, dept, code });
+        });
+        return out;
+      }
+
+      // ===== Bind Events =====
+      document.getElementById("btn-draw").addEventListener("click", toggleDraw);
+      document.getElementById("btn-close-winner").addEventListener("click", () => {
+        document.getElementById("winner-overlay").classList.add("hidden");
+      });
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        state.themeIndex = (state.themeIndex + 1) % THEMES.length;
+        saveState(); renderAll();
+      });
+      document.getElementById("btn-shape").addEventListener("click", () => {
+        state.shapeIndex = (state.shapeIndex + 1) % SHAPES.length;
+        saveState(); renderAll();
+      });
+      document.getElementById("btn-sound").addEventListener("click", () => {
+        state.soundOn = !state.soundOn;
+        if (!state.soundOn) audio.stopRoll();
+        saveState(); renderAll();
+      });
+      document.getElementById("btn-fullscreen").addEventListener("click", () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      });
+      document.getElementById("btn-board").addEventListener("click", () => {
+        renderBoardTable();
+        document.getElementById("board-overlay").classList.remove("hidden");
+      });
+      document.getElementById("btn-board-close").addEventListener("click", () => {
+        document.getElementById("board-overlay").classList.add("hidden");
+      });
+      document.getElementById("btn-export-csv").addEventListener("click", exportCSV);
+      document.getElementById("btn-board-export").addEventListener("click", exportCSV);
+
+      document.getElementById("btn-settings").addEventListener("click", openSettings);
+      document.getElementById("btn-close-settings").addEventListener("click", () => {
+        state.title = document.getElementById("inp-title").value.trim() || DEFAULT_STATE.title;
+        state.subtitle = document.getElementById("inp-sub").value.trim() || DEFAULT_STATE.subtitle;
+        state.logoText = document.getElementById("inp-logo-text").value.trim() || "2027";
+        saveState(); renderAll();
+        document.getElementById("settings-backdrop").classList.add("hidden");
+      });
+
+      document.getElementById("inp-logo-file").addEventListener("change", (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => { state.logoDataUrl = String(reader.result || ""); saveState(); renderAll(); };
+        reader.readAsDataURL(f);
+      });
+
+      document.getElementById("inp-csv-file").addEventListener("change", (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = String(reader.result || "");
+          document.getElementById("inp-roster").value = text;
+          const parsed = parseRosterText(text);
+          if (parsed.length > 0) {
+            state.roster = parsed;
+            state.winners = [];
+            saveState(); renderAll();
+            alert(`已成功导入 ${parsed.length} 位参与人员！`);
+          }
+        };
+        reader.readAsText(f, "utf-8");
+      });
+
+      document.getElementById("btn-apply-roster").addEventListener("click", () => {
+        alert("当前为免费在线试玩版～自由导入公司 Excel/CSV 名单与更换公司 Logo 功能在「完整单文件离线版」中开放，您现在可先用内置 120 人演示名单完整体验 3D 抽奖与礼花特效！"); return; const parsed = [];
+        if (parsed.length === 0) { alert("未识别到有效名单，请每行输入一位姓名。"); return; }
+        state.roster = parsed;
+        state.winners = [];
+        saveState(); renderAll();
+        alert(`名单更新成功，共 ${parsed.length} 人！`);
+      });
+
+      document.getElementById("btn-demo-roster").addEventListener("click", () => {
+        state.roster = generateDemoRoster();
+        document.getElementById("inp-roster").value = state.roster.map((p) => `${p.name},${p.dept},${p.code}`).join("\n");
+        saveState(); renderAll();
+      });
+
+      document.getElementById("btn-add-prize").addEventListener("click", () => {
+        state.prizes.push({ id: "PRIZE_" + Date.now(), name: "惊喜加码奖", gift: "定制好礼", total: 5, perDraw: 1 });
+        saveState(); renderPrizesEditor(); renderAll();
+      });
+
+      document.getElementById("btn-save-prizes").addEventListener("click", () => {
+        const rows = document.querySelectorAll(".prize-edit-row");
+        rows.forEach((row, idx) => {
+          if (!state.prizes[idx]) return;
+          state.prizes[idx].name = row.querySelector(".pe-name").value.trim() || "奖项";
+          state.prizes[idx].gift = row.querySelector(".pe-gift").value.trim() || "奖品";
+          state.prizes[idx].total = Math.max(1, Number(row.querySelector(".pe-total").value) || 1);
+          state.prizes[idx].perDraw = Math.max(1, Number(row.querySelector(".pe-per").value) || 1);
+        });
+        saveState(); renderAll();
+        alert("奖项配置已保存！");
+      });
+
+      document.getElementById("btn-reset-winners").addEventListener("click", () => {
+        if (!confirm("确定清空中奖记录吗？名单与奖项配置将保留。")) return;
+        state.winners = [];
+        saveState(); renderAll();
+      });
+
+      document.getElementById("btn-factory-reset").addEventListener("click", () => {
+        if (!confirm("确定恢复出厂默认演示状态吗？")) return;
+        state = structuredClone(DEFAULT_STATE);
+        saveState(); openSettings(); renderAll();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (!document.getElementById("settings-backdrop").classList.contains("hidden")) return;
+        if (e.code === "Space") {
+          e.preventDefault();
+          if (!document.getElementById("winner-overlay").classList.contains("hidden")) {
+            document.getElementById("winner-overlay").classList.add("hidden");
+          } else {
+            toggleDraw();
+          }
+        } else if (e.key === "1") { state.shapeIndex = 0; saveState(); renderAll(); }
+          else if (e.key === "2") { state.shapeIndex = 1; saveState(); renderAll(); }
+          else if (e.key === "3") { state.shapeIndex = 2; saveState(); renderAll(); }
+      });
+
+      // Expose clean test hook
+      window.__lotteryApp = { getState: () => state, toggleDraw, burstConfetti };
+
+      renderAll();
+      animate();
+    })();
+  </script>
+</body>
+</html>
